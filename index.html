@@ -3,111 +3,278 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chemistry Lab Master - Fix Error</title>
+    <title>Chemistry IUPAC Lab - Trần Minh Triển 12A1</title>
     
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
 
     <style>
-        :root { --cyan: #22d3ee; --bg: #060b18; --danger: #ff3366; }
-        body { margin: 0; background: var(--bg); color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; }
-        
-        #preloader { text-align: center; }
-        .loader-spin { width: 40px; height: 40px; border: 4px solid #1e293b; border-top-color: var(--cyan); border-radius: 50%; animation: spin 1s linear infinite; margin: 20px auto; }
-        @keyframes spin { to { transform: rotate(360deg); } }
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&family=Space+Grotesk:wght@300;500;700&display=swap');
 
-        #debug-console { 
-            width: 90%; max-width: 600px; background: #000; color: #00ff00; 
-            padding: 15px; border-radius: 10px; font-family: monospace; 
-            font-size: 12px; margin-top: 20px; border: 1px solid #333;
-            max-height: 150px; overflow-y: auto; text-align: left;
+        :root {
+            --cyan: #22d3ee; --purple: #a855f7; --green: #4ade80;
+            --amber: #fbbf24; --danger: #ff3366; --bg: #060b18;
         }
 
-        .btn-retry { background: var(--cyan); border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-weight: bold; margin-top: 15px; display: none; }
-        
-        /* Giao diện game ẩn đi cho đến khi load xong */
-        #main-ui { display: none; flex-direction: column; align-items: center; width: 100%; }
-        .radar { width: 180px; height: 135px; border: 2px solid var(--cyan); position: fixed; top: 10px; right: 10px; background: #000; border-radius: 10px; overflow: hidden; }
+        body {
+            margin: 0; padding: 0; min-height: 100vh;
+            background: var(--bg); color: #e2e8f0;
+            font-family: 'Space Grotesk', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* HIỆU ỨNG PHÒNG THÍ NGHIỆM */
+        .lab-bg {
+            position: fixed; inset: 0; z-index: -1;
+            background: radial-gradient(circle at 50% 50%, rgba(34, 211, 238, 0.05), transparent);
+            background-image: url('https://www.transparenttextures.com/patterns/carbon-fibre.png');
+        }
+
+        /* RADAR CAMERA */
+        .radar {
+            position: fixed; top: 20px; right: 20px; z-index: 1000;
+            width: 180px; border-radius: 15px; overflow: hidden;
+            border: 2px solid var(--cyan); background: #000;
+            box-shadow: 0 0 20px rgba(34, 211, 238, 0.3);
+        }
+        .cam-container { position: relative; width: 100%; height: 135px; }
         video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+        #nose-dot {
+            position: absolute; width: 10px; height: 10px; background: var(--danger);
+            border: 2px solid #fff; border-radius: 50%; pointer-events: none;
+            transform: translate(-50%, -50%); z-index: 1001; display: none;
+        }
+        .radar-label { font-size: 10px; text-align: center; background: var(--cyan); color: #000; font-weight: 700; padding: 4px; font-family: 'Fira Code'; }
+
+        /* GIAO DIỆN CHÍNH */
+        .container {
+            display: none; flex-direction: column; align-items: center;
+            width: 90%; max-width: 850px; margin: 40px auto;
+            padding: 30px; border-radius: 25px;
+            background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .active { display: flex; }
+
+        h1 { font-size: 2.2rem; background: linear-gradient(to right, var(--cyan), #fff, var(--purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-align: center; }
+
+        /* HƯỚNG DẪN */
+        .tutorial { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin: 25px 0; }
+        .step { background: rgba(255,255,255,0.03); padding: 15px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.05); }
+        .step b { color: var(--cyan); display: block; margin-bottom: 5px; }
+
+        /* GAMEPLAY */
+        .question-box { width: 100%; font-size: 1.4rem; font-weight: 700; padding: 25px; border-radius: 15px; background: rgba(255,255,255,0.02); border-left: 8px solid var(--purple); margin-bottom: 20px; }
+        .options { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+        .option { background: rgba(255,255,255,0.05); padding: 20px; border-radius: 15px; border: 2px solid #1e293b; position: relative; overflow: hidden; transition: 0.2s; cursor: default; }
+        .option.hovered { border-color: var(--amber); background: rgba(251, 191, 36, 0.1); transform: translateX(10px); }
+        .option.correct { background: var(--green) !important; color: #000; font-weight: 700; }
+        .option.wrong { background: var(--danger) !important; }
+        .hold-bar { position: absolute; bottom: 0; left: 0; height: 5px; background: var(--amber); width: 0%; transition: width 0.05s linear; }
+
+        .btn { background: var(--cyan); color: #000; border: none; padding: 15px 40px; border-radius: 50px; font-weight: 700; cursor: pointer; transition: 0.3s; margin-top: 20px; }
+        .btn:hover { box-shadow: 0 0 20px var(--cyan); transform: scale(1.05); }
+
+        /* MÀN HÌNH CHỜ */
+        #loading-screen { position: fixed; inset: 0; background: var(--bg); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        .spinner { width: 50px; height: 50px; border: 5px solid #1e293b; border-top-color: var(--cyan); border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 20px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
     </style>
 </head>
 <body>
 
-    <div id="preloader">
-        <h2 style="color: var(--cyan)">IUPAC LAB INITIALIZING</h2>
-        <div class="loader-spin"></div>
-        <p id="status-text">Đang kết nối bộ não AI...</p>
-        <button id="retry-btn" class="btn-retry" onclick="location.reload()">TẢI LẠI TRANG</button>
-        
-        <div id="debug-console">
-            > System starting...<br>
+    <div class="lab-bg"></div>
+
+    <div id="loading-screen">
+        <div class="spinner"></div>
+        <h2 id="load-status">INITIALIZING IUPAC LAB...</h2>
+        <p style="color: #475569; max-width: 300px;">Đang kết nối AI và Camera. Hãy đảm bảo bạn đã nhấn "Cho phép" sử dụng Camera.</p>
+        <button id="retry-btn" class="btn" style="display:none" onclick="location.reload()">THỬ LẠI</button>
+    </div>
+
+    <div class="radar">
+        <div class="radar-label" id="radar-txt">WAITING...</div>
+        <div class="cam-container">
+            <div id="nose-dot"></div>
+            <video id="input_video" playsinline></video>
         </div>
     </div>
 
-    <div id="main-ui">
-        <div class="radar">
-            <video id="input_video"></video>
+    <div id="start-screen" class="container active">
+        <p style="color: var(--purple); font-weight: 700; letter-spacing: 2px;">PROJECT: CHEMISTRY 12</p>
+        <h1>LAB MASTER: METAL ELEMENTS</h1>
+        <p>Thí nghiệm viên: <b>Trần Minh Triển (12A1)</b></p>
+        
+        <div class="tutorial">
+            <div class="step"><b>NGHIÊNG TRÁI</b> Chọn đáp án [A]</div>
+            <div class="step"><b>NGHIÊNG PHẢI</b> Chọn đáp án [B]</div>
+            <div class="step"><b>NGẨNG LÊN</b> Chọn đáp án [C]</div>
+            <div class="step"><b>CÚI XUỐNG</b> Chọn đáp án [D]</div>
         </div>
-        <div style="padding: 50px; text-align: center;">
-            <h1 style="color: var(--cyan)">HỆ THỐNG ĐÃ SẴN SÀNG</h1>
-            <p>IUPAC Nomenclature Loaded</p>
-            <button style="padding: 15px 40px; font-size: 1.2rem; cursor: pointer;" onclick="alert('Game bắt đầu!')">BẮT ĐẦU</button>
+        <p style="font-size: 0.9rem; color: var(--amber);">* Giữ yên đầu 1 giây để xác nhận. Hệ thống đã bật Chống nhiễu.</p>
+
+        <button class="btn" onclick="startApp()">START EXPERIMENT</button>
+    </div>
+
+    <div id="game-screen" class="container">
+        <div style="width: 100%; display: flex; justify-content: space-between; margin-bottom: 20px; font-family: 'Fira Code'; color: var(--cyan);">
+            <span id="q-progress">UNIT: 01/20</span>
+            <span id="score">DATA: 000</span>
         </div>
+        <div id="question" class="question-box">Loading question...</div>
+        <div class="options">
+            <div class="option" id="opt-A"><b>A.</b> <span id="txt-A"></span><div class="hold-bar" id="pb-A"></div></div>
+            <div class="option" id="opt-B"><b>B.</b> <span id="txt-B"></span><div class="hold-bar" id="pb-B"></div></div>
+            <div class="option" id="opt-C"><b>C.</b> <span id="txt-C"></span><div class="hold-bar" id="pb-C"></div></div>
+            <div class="option" id="opt-D"><b>D.</b> <span id="txt-D"></span><div class="hold-bar" id="pb-D"></div></div>
+        </div>
+    </div>
+
+    <div id="result-screen" class="container">
+        <h1>BÁO CÁO HOÀN TẤT</h1>
+        <div style="font-size: 4rem; color: var(--amber); margin: 20px 0;" id="final-score">0</div>
+        <p id="rank-text" style="font-size: 1.5rem; color: var(--green); font-family: 'Fira Code';"></p>
+        <button class="btn" onclick="location.reload()">LÀM LẠI THÍ NGHIỆM</button>
     </div>
 
     <script>
-        const consoleEl = document.getElementById('debug-console');
-        const statusText = document.getElementById('status-text');
+        const rawQuestions = [
+            { q: "Metal nào dẫn điện tốt nhất?", a: "Silver (Ag)", b: "Copper (Cu)", c: "Gold (Au)", d: "Iron (Fe)", ans: "A" },
+            { q: "Metal có nhiệt độ nóng chảy cao nhất dùng làm dây tóc bóng đèn?", a: "Iron (Fe)", b: "Tungsten (W)", c: "Copper (Cu)", d: "Chromium (Cr)", ans: "B" },
+            { q: "Nguyên tố nào sau đây là Alkali metal (Kim loại kiềm)?", a: "Magnesium (Mg)", b: "Calcium (Ca)", c: "Sodium (Na)", d: "Aluminium (Al)", ans: "C" },
+            { q: "Metal nào tan được trong dung dịch NaOH?", a: "Iron (Fe)", b: "Aluminium (Al)", c: "Copper (Cu)", d: "Silver (Ag)", ans: "B" },
+            { q: "Hardest metal (Kim loại cứng nhất) là?", a: "Iron (Fe)", b: "Copper (Cu)", c: "Chromium (Cr)", d: "Gold (Au)", ans: "C" },
+            { q: "Metal tồn tại ở trạng thái lỏng ở nhiệt độ thường?", a: "Mercury (Hg)", b: "Lead (Pb)", c: "Tin (Sn)", d: "Sodium (Na)", ans: "A" },
+            { q: "Dãy gồm các metal tác dụng với nước ở nhiệt độ thường?", a: "K, Na, Ca, Ba", b: "Cu, Ag, Au", c: "Fe, Zn, Al", d: "Mg, Al, Ca", ans: "A" },
+            { q: "Quặng Bauxite dùng để sản xuất kim loại nào?", a: "Iron (Fe)", b: "Aluminium (Al)", c: "Magnesium (Mg)", d: "Copper (Cu)", ans: "B" },
+            { q: "Iron (Fe) bị thụ động hóa trong dung dịch nào?", a: "HCl loãng", b: "H2SO4 đặc, nguội", c: "H2SO4 loãng", d: "HNO3 loãng", ans: "B" },
+            { q: "Metal dẻo nhất (Most ductile) có thể dát mỏng làm đồ trang sức?", a: "Silver (Ag)", b: "Gold (Au)", c: "Aluminium (Al)", d: "Copper (Cu)", ans: "B" },
+            { q: "Hợp kim Brass (Đồng thau) gồm Copper (Cu) và?", a: "Zinc (Zn)", b: "Tin (Sn)", c: "Nickel (Ni)", d: "Lead (Pb)", ans: "A" },
+            { q: "Tính chất hóa học đặc trưng của Metal là?", a: "Reducing (Tính khử)", b: "Oxidizing (Tính oxi hóa)", c: "Tính Acid", d: "Tính Base", ans: "A" },
+            { q: "Lightest metal (Kim loại nhẹ nhất) là?", a: "Lithium (Li)", b: "Sodium (Na)", c: "Aluminium (Al)", d: "Potassium (K)", ans: "A" },
+            { q: "Thép (Steel) là hợp kim của Iron và Carbon (C < ?)", a: "2%", b: "5%", c: "10%", d: "0.5%", ans: "A" },
+            { q: "Cấu hình e lớp ngoài cùng của Alkaline earth metals (Nhóm IIA)?", a: "ns1", b: "ns2", c: "ns2np1", d: "ns2np2", ans: "B" },
+            { q: "Để điều chế Aluminium (Al), người ta dùng điện phân nóng chảy?", a: "AlCl3", b: "Al2(SO4)3", c: "Al2O3", d: "Al(OH)3", ans: "C" },
+            { q: "Kim loại không phản ứng với dung dịch H2SO4 loãng?", a: "Magnesium (Mg)", b: "Zinc (Zn)", c: "Copper (Cu)", d: "Iron (Fe)", ans: "C" },
+            { q: "Sự gỉ sét của sắt trong không khí ẩm là quá trình?", a: "Chemical corrosion", b: "Electrochemical corrosion", c: "Physical change", d: "Biological change", ans: "B" },
+            { q: "Vị trí của kim loại trong bảng tuần hoàn thường ở?", a: "Nhóm IA, IIA, IIIA", b: "Nhóm VIIA", c: "Nhóm VIIIA", d: "Nhóm VA", ans: "A" },
+            { q: "Ăn mòn điện hóa luôn phát sinh?", a: "Electric current", b: "Magnetic field", c: "Light", d: "High heat", ans: "A" }
+        ];
 
-        function log(msg, color = "#00ff00") {
-            consoleEl.innerHTML += `<span style="color:${color}">> ${msg}</span><br>`;
-            consoleEl.scrollTop = consoleEl.scrollHeight;
+        let questions = [];
+        let currentIdx = 0, score = 0, isLocked = false, selectedKey = null, holdValue = 0;
+        const HOLD_REQ = 20; 
+        const DZ_H = 0.18; // Deadzone Ngang
+        const DZ_V = 0.12; // Deadzone Dọc
+
+        const video = document.getElementById('input_video');
+        const faceMesh = new FaceMesh({ locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}` });
+        
+        faceMesh.setOptions({ maxNumFaces: 1, refineLandmarks: true, minDetectionConfidence: 0.7 });
+        faceMesh.onResults(onResults);
+
+        const camera = new Camera(video, {
+            onFrame: async () => { await faceMesh.send({image: video}); },
+            width: 480, height: 360
+        });
+
+        // Khởi động an toàn
+        let loadTimeout = setTimeout(() => {
+            document.getElementById('load-status').innerText = "ERROR: CONNECTION FAILED";
+            document.getElementById('retry-btn').style.display = "block";
+        }, 10000);
+
+        function startApp() {
+            document.getElementById('start-screen').classList.remove('active');
+            document.getElementById('game-screen').classList.add('active');
+            document.getElementById('nose-dot').style.display = "block";
+            questions = rawQuestions.sort(() => Math.random() - 0.5);
+            showQuestion();
         }
 
-        // 1. KIỂM TRA QUYỀN CAMERA
-        log("Checking Camera permissions...");
-        navigator.mediaDevices.getUserMedia({ video: true })
-            .then(stream => {
-                log("Camera access GRANTED.");
-                stream.getTracks().forEach(track => track.stop()); // Tắt tạm để lát khởi động lại
-                initAI();
-            })
-            .catch(err => {
-                log("CAMERA ERROR: " + err.name, "#ff3366");
-                statusText.innerText = "LỖI: Trình duyệt chặn Camera!";
-                document.getElementById('retry-btn').style.display = "inline-block";
+        function showQuestion() {
+            if (currentIdx >= questions.length) { endGame(); return; }
+            isLocked = false; selectedKey = null; holdValue = 0;
+            document.getElementById('radar-txt').innerText = "TRACKING...";
+            
+            document.querySelectorAll('.option').forEach(el => {
+                el.className = 'option';
+                el.querySelector('.hold-bar').style.width = '0%';
             });
 
-        function initAI() {
-            log("Loading MediaPipe FaceMesh...");
-            try {
-                const faceMesh = new FaceMesh({ locateFile: (file) => {
-                    log(`Fetching: ${file}`);
-                    return `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`;
-                }});
+            const q = questions[currentIdx];
+            document.getElementById('question').innerText = q.q;
+            document.getElementById('txt-A').innerText = q.a;
+            document.getElementById('txt-B').innerText = q.b;
+            document.getElementById('txt-C').innerText = q.c;
+            document.getElementById('txt-D').innerText = q.d;
+            document.getElementById('q-progress').innerText = `UNIT: ${String(currentIdx+1).padStart(2,'0')}/20`;
+        }
 
-                faceMesh.setOptions({ maxNumFaces: 1, refineLandmarks: true });
-                
-                faceMesh.onResults((results) => {
-                    // Nếu nhận diện được lần đầu, tắt preloader
-                    document.getElementById('preloader').style.display = "none";
-                    document.getElementById('main-ui').style.display = "flex";
-                });
+        function onResults(results) {
+            clearTimeout(loadTimeout);
+            document.getElementById('loading-screen').style.display = "none";
+            const dot = document.getElementById('nose-dot');
 
-                const camera = new Camera(document.getElementById('input_video'), {
-                    onFrame: async () => { await faceMesh.send({image: document.getElementById('input_video')}); },
-                    width: 480, height: 360
-                });
+            if (results.multiFaceLandmarks && results.multiFaceLandmarks.length > 0) {
+                const lm = results.multiFaceLandmarks[0];
+                const nose = lm[1], left = lm[33], right = lm[263], top = lm[10], bot = lm[152];
+                const h = (nose.x - left.x) / (right.x - left.x);
+                const v = (nose.y - top.y) / (bot.y - top.y);
 
-                log("Starting Camera Stream...");
-                camera.start()
-                    .then(() => log("System ONLINE.", "#4ade80"))
-                    .catch(e => log("Camera Start Fail: " + e, "#ff3366"));
+                dot.style.left = (1 - h) * 100 + '%';
+                dot.style.top = v * 100 + '%';
 
-            } catch (e) {
-                log("AI Init Failed: " + e.message, "#ff3366");
+                if (isLocked || !document.getElementById('game-screen').classList.contains('active')) return;
+
+                let key = null;
+                if (h < 0.5 - DZ_H) key = 'A';
+                else if (h > 0.5 + DZ_H) key = 'B';
+                else if (v < 0.5 - DZ_V) key = 'C';
+                else if (v > 0.5 + DZ_V) key = 'D';
+
+                if (key && key === selectedKey) {
+                    holdValue++;
+                    document.getElementById(`pb-${key}`).style.width = (holdValue / HOLD_REQ * 100) + '%';
+                    if (holdValue >= HOLD_REQ) confirmAnswer(key);
+                } else {
+                    selectedKey = key; holdValue = 0;
+                    document.querySelectorAll('.option').forEach(el => {
+                        el.classList.remove('hovered');
+                        el.querySelector('.hold-bar').style.width = '0%';
+                    });
+                    if (key) {
+                        document.getElementById(`opt-${key}`).classList.add('hovered');
+                        document.getElementById('radar-txt').innerText = "LOCKING: " + key;
+                    } else {
+                        document.getElementById('radar-txt').innerText = "STABLE";
+                    }
+                }
             }
         }
+
+        function confirmAnswer(key) {
+            isLocked = true;
+            const ans = questions[currentIdx].ans;
+            if (key === ans) {
+                document.getElementById(`opt-${key}`).classList.add('correct');
+                score += 10;
+            } else {
+                document.getElementById(`opt-${key}`).classList.add('wrong');
+                document.getElementById(`opt-${ans}`).classList.add('correct');
+            }
+            document.getElementById('score').innerText = `DATA: ${String(score).padStart(3, '0')}`;
+            setTimeout(() => { currentIdx++; showQuestion(); }, 1500);
+        }
+
+        function endGame() {
+            document.getElementById('game-screen').classList.remove('active');
+            document.getElementById('result-screen').classList.add('active');
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('rank-text').innerText = score >= 160 ? "LEVEL: SENIOR CHEMIST" : "LEVEL: JUNIOR CHEMIST";
+        }
+
+        camera.start();
     </script>
 </body>
 </html>
